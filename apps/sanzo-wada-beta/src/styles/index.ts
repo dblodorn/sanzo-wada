@@ -258,7 +258,9 @@ const buttonInit = css`
   display: block;
 `
 
-const SwatchLink = styled(Link)<{ $hex: string }>`
+// The swatch grid and combination lists render hundreds of links, and viewport
+// prefetch fetched every one of them on each visit. Prefetch stays on elsewhere.
+const SwatchLink = styled(Link).attrs({ prefetch: false })<{ $hex: string }>`
   width: 100%;
   height: 100%;
   position: absolute;
@@ -272,7 +274,7 @@ const SwatchLink = styled(Link)<{ $hex: string }>`
 
 `
 
-const ComboLink = styled(Link)<{ $hex: string }>`
+const ComboLink = styled(Link).attrs({ prefetch: false })<{ $hex: string }>`
   ${bigType};
   color: ${(props) =>
     chroma.contrast(props.$hex, colors.grey) > 2 ? colors.grey : colors.med_grey};
