@@ -105,4 +105,8 @@ Beta's swatch JSON differs from alpha's in two ways:
 
 **Window size.** `src/state/WindowSize.tsx` holds a context with a 50ms throttle. The first render uses width 1240 (desktop), so the server and client HTML match on hydration. The real width is set after mount.
 
-**Deploy.** The Vercel project `sanzo-wada` has its root directory set to `apps/sanzo-wada-beta` and serves the custom domain `sanzo-wada.dmbk.io`, whose DNS (a CNAME to Vercel) is managed in DigitalOcean. Pushes to `master` deploy production. To check a deploy, run `verify:routes` and `verify:api` with `https://sanzo-wada.dmbk.io`.
+**Deploy.** The Vercel project `sanzo-wada` has its root directory set to `apps/sanzo-wada-beta` and serves the custom domain `sanzo-wada.dmbk.io`, whose DNS (a CNAME to Vercel) is managed in DigitalOcean. Pushes to `master` deploy production. To check a deploy, run `verify:api` with `https://sanzo-wada.dmbk.io`. `verify:routes` can't run against production, because the Vercel Firewall challenges scripted page requests.
+
+**Firewall.** The project's Vercel Firewall rules live in Vercel, not in this repo, and each rule's description says what it's for. Change them with `vercel firewall`: `rules add`/`edit` only stage a draft, and `vercel firewall publish --yes` makes it live. Keep rule details (paths, thresholds, exemptions) out of this public repo.
+
+**CDN cost.** The site's cost is CDN request count, not compute. `SwatchLink` and `ComboLink` in `src/styles/index.ts` set `prefetch: false`, because viewport prefetch from the 159-tile grid fetched every visible swatch on each visit. Keep prefetch off for any link that renders in a long list.
