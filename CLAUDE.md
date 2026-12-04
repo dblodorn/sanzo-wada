@@ -105,4 +105,12 @@ Beta's swatch JSON differs from alpha's in two ways:
 
 **Window size.** `src/state/WindowSize.tsx` holds a context with a 50ms throttle. The first render uses width 1240 (desktop), so the server and client HTML match on hydration. The real width is set after mount.
 
-**Deploy.** The Vercel project `sanzo-wada` has its root directory set to `apps/sanzo-wada-beta` and serves the custom domain `sanzo-wada.dmbk.io`, whose DNS (a CNAME to Vercel) is managed in DigitalOcean. Pushes to `master` deploy production. To check a deploy, run `verify:routes` and `verify:api` with `https://sanzo-wada.dmbk.io`.
+**Deploy.** The Vercel project `sanzo-wada` has its root directory set to `apps/sanzo-wada-beta` and serves the custom domain `sanzo-wada.dmbk.io`, whose DNS (a CNAME to Vercel) is managed in DigitalOcean. Pushes to `master` deploy production. To check a deploy, run `verify:api` with `https://sanzo-wada.dmbk.io`. `verify:routes` can't run against production, because the firewall challenges scripted requests for pages (see below).
+
+**Firewall.** The project's Vercel Firewall config lives in Vercel, not in this repo. Change it with `vercel firewall` (`--scope db13 --project sanzo-wada`): `rules add`/`edit` only stage a draft, and `vercel firewall publish --yes` makes it live. Managed Bot Protection is set to Challenge, so a non-browser client asking for a page gets a 429 challenge page. Custom rules, in order (a Bypass skips every rule after it, so order matters):
+1. Allow MCP endpoint: Bypass for `/api/mcp`.
+2. Allow cards and favicons: Bypass for `/swatch/<slug>/` and `/combination/<n>/` `card.png` and `favicon.svg`. It sits before the rate limit so link-preview crawlers and the favicon fetched with every page aren't counted.
+3. Rate limit page crawls: 60 requests/min per IP for full page loads of `/`, `/about`, `/api`, `/swatch/*` and `/combination/*` (requests with an `rsc` header, i.e. client-side navigation, are excluded), and for `/api/v1`.
+4. Allow static API files: Bypass for `/api/v1`, `/assets/colors.json` and `/llms.txt`. It sits after the rate limit, so `/api/v1` stays capped.
+
+Cost is CDN request count, not compute. `SwatchLink` and `ComboLink` in `src/styles/index.ts` set `prefetch: false`, because viewport prefetch from the 159-tile grid made about 190 requests per home page visit. Keep prefetch off for any link that renders in a long list. The team has no Observability Plus, so `vercel metrics` fails; use `vercel usage --scope db13 --group-by project` (or `--breakdown daily`, which is team-wide) and `vercel firewall traffic list|inspect` (last 24h).
